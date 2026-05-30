@@ -1,0 +1,258 @@
+{
+  "name": "Social Media Content",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "social-content",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1b913695-38fa-490c-be7f-75e22df98325",
+      "name": "Webhook",
+      "webhookId": "078811ac-d330-4350-8371-42c36293ba70"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cd6fbb08-e2e7-4699-9535-9b8530d30392",
+              "name": "prompt",
+              "value": "=You are a social media expert. Based on this blog topic: {{ $json.body.topic }}\n\nWrite two things:\n\n1. A LinkedIn post (professional tone, 150 words max, end with 3 relevant hashtags)\n2. A Tweet (casual tone, max 280 characters, end with 2 hashtags)\n\nReply in exactly this format:\nLINKEDIN:\n[your linkedin post here]\n\nTWEET:\n[your tweet here]",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        192,
+        0
+      ],
+      "id": "5c81e2ca-8d38-46b2-a0d3-f6b6cb203557",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"{{ $json.ai_prompt.replace(/\\n/g, ' ').replace(/\\\"/g, '') }}\"\n    }\n  ],\n  \"max_tokens\": 400\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        400,
+        0
+      ],
+      "id": "8d56abcd-e989-47b6-8790-ec8db79096e5",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "n9Jt6PNITPYbzGdQ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2c63bff4-c7a6-4bdc-9623-ae6e31145ef6",
+              "name": "ai_content",
+              "value": "={{ $json.choices[0].message.content }}",
+              "type": "string"
+            },
+            {
+              "id": "a230e7a9-c112-468e-a162-dab9601d3554",
+              "name": "topic",
+              "value": "={{ $('Webhook').item.json.body.topic }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        608,
+        0
+      ],
+      "id": "1efb14d5-a859-4fd1-b288-6c02509f7e8e",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1NkyGsSE1FE2LoGdhppKHvrAKUAWbyKJXbARJ6VHIpaw",
+          "mode": "list",
+          "cachedResultName": "Social Media Content",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NkyGsSE1FE2LoGdhppKHvrAKUAWbyKJXbARJ6VHIpaw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NkyGsSE1FE2LoGdhppKHvrAKUAWbyKJXbARJ6VHIpaw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Topic": "={{ $json.topic }}",
+            "Ai_content": "={{ $json.ai_content}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Ai_content",
+              "displayName": "Ai_content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        816,
+        0
+      ],
+      "id": "e5573c32-b077-4b9a-af46-ebb367de1da3",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "T9O9ZzHzr1OyjrzB",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "blogforgee.ai@gmail.com",
+        "subject": "=Social Media Content Ready: {{ $json.topic }}",
+        "message": "=Your social media content is ready!\n\nTopic: {{ $json.topic }}\n\n{{ $json.ai_content }}\n\n---\nCopy and paste the LinkedIn post and Tweet above.\nGenerated automatically by your n8n automation.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "694995eb-3493-4b37-b5ac-3726ec718305",
+      "name": "Send a message",
+      "webhookId": "da57e06d-2548-4665-83f6-01d41bceee2f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "siUVtB3c3y3nqKCr",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "1824da1b-8f31-40d1-802d-a958e3933e38",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3dfd1d19bfd94107603275ee52213c7d824ae57e374fa93945aad1af6de4cd73"
+  },
+  "id": "em3CHf7FcjJyBsne",
+  "tags": []
+}

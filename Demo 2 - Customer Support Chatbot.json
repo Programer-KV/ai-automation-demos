@@ -1,0 +1,195 @@
+{
+  "name": "Demo 2 - Customer Support Chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "customer-support",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4be02a39-02cb-40af-b1f7-57354b6924ce",
+      "name": "Webhook",
+      "webhookId": "3e677794-2703-4e2b-b48b-f6d95b80796c"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bdcb7bdd-0a79-4756-85ac-57302b768ffa",
+              "name": "ai_prompt",
+              "value": "=You are a helpful customer support agent for a small business. \n\nCustomer Name: {{ $json.body.name }}\nCustomer Question: {{ $json.body.question }}\n\nWrite a professional, friendly reply to this customer in 3-4 sentences. Be helpful and specific. Sign off as \"Support Team\".",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "205a9390-584d-4896-9be0-6aacdfa5f65c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"{{ $json.ai_prompt.replace(/\\n/g, ' ').replace(/\\\"/g, '') }}\"\n    }\n  ],\n  \"max_tokens\": 200\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "79650049-0cc6-4eba-b72a-23e9034d0388",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "n9Jt6PNITPYbzGdQ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "41c5a068-a1ac-43eb-b082-1b943c6b42b9",
+              "name": "ai_reply",
+              "value": "={{ $json.choices[0].message.content }}",
+              "type": "string"
+            },
+            {
+              "id": "d539a392-bf5a-4015-aff2-71acb1afffba",
+              "name": "=customer_name",
+              "value": "={{ $('Webhook').item.json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "90f519d0-1266-4559-9be9-7091eb748949",
+              "name": "=customer_email",
+              "value": "={{ $('Webhook').item.json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "3389f13a-e00b-414b-ba44-d806f58bffe5",
+              "name": "=question",
+              "value": "={{ $('Webhook').item.json.body.question }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "3b1ef362-4466-4544-bb55-9675c75d71e0",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.customer_email }}",
+        "subject": "=Re: Your inquiry, {{ $json.customer_name }}",
+        "message": "=Hi {{ $json.customer_name }},\n\n{{ $json.ai_reply }}\n\nBest regards,\nSupport Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        832,
+        0
+      ],
+      "id": "2c085dca-c771-416a-929f-31b25c4c05f9",
+      "name": "Send a message",
+      "webhookId": "a4a25b4e-a87f-403b-b210-35ec6879a764",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "siUVtB3c3y3nqKCr",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8c9d7a68-9cf9-4e00-879f-9b6c0015f9a8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3dfd1d19bfd94107603275ee52213c7d824ae57e374fa93945aad1af6de4cd73"
+  },
+  "id": "MXu2qwI52xx3LfkN",
+  "tags": []
+}
